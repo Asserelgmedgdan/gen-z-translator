@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gen Z Slang Translator</title>
+  <style>
+    :root{
+      --bg:#0f1220;--card:#151936;--muted:#8c92b2;--text:#eef0ff;--accent:#7c5cff;--accent2:#22c55e;--danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 120% -10%,#1f2455,transparent),radial-gradient(1000px 500px at -10% 120%,#1a1f46,transparent),var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Noto Sans",sans-serif}
+    .wrap{max-width:980px;margin:32px auto;padding:0 16px}
+    .app{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08);border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:24px}
+    h1{margin:0 0 16px;font-weight:800;letter-spacing:.3px}
+    p.sub{margin:0 0 20px;color:var(--muted)}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    input[type="text"]{flex:1;min-width:260px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:#0b0e1d;color:var(--text);outline:none}
+    input::placeholder{color:#a0a6c8}
+    button{border:0;border-radius:14px;padding:12px 16px;font-weight:700;cursor:pointer}
+    .btn{background:var(--accent);color:white}
+    .btn:active{transform:translateY(1px)}
+    .btn-ghost{background:#0b0e1d;color:var(--text);border:1px solid rgba(255,255,255,.12)}
+    .btn-green{background:var(--accent2);color:#04130a}
+    .btn-red{background:var(--danger);color:white}
+    .card{margin-top:16px;background:var(--card);border-radius:18px;border:1px solid rgba(255,255,255,.06);padding:18px}
+    .result{font-size:1.1rem;line-height:1.7}
+    .muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:14px}
+    .chip{padding:10px 12px;border-radius:12px;background:#101433;border:1px solid rgba(255,255,255,.06);cursor:pointer}
+    .chip:hover{outline:2px solid rgba(124,92,255,.6)}
+    .footer{margin-top:22px;font-size:.9rem;color:var(--muted)}
+    .hr{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);margin:16px 0}
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+    .modal{width:100%;max-width:520px;background:#0e1130;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}
+    .modal h3{margin:0 0 10px}
+    .modal .row{gap:8px}
+    .modal input, .modal textarea{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:#0b0e1d;color:var(--text)}
+    .modal textarea{min-height:90px;resize:vertical}
+    .modal .actions{display:flex;gap:8px;justify-content:flex-start;margin-top:10px}
+    .badge{display:inline-block;background:#0b0e1d;border:1px solid rgba(255,255,255,.12);padding:4px 8px;border-radius:999px;font-size:.8rem;color:#c9cdf2}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="app">
+      <h1>Gen Z Translator ✨</h1>
+
+      <div class="row">
+        <input id="term" type="text" placeholder="مثال: bruh, GOAT, WYA, vibe check" list="suggest" />
+        <button class="btn" id="translateBtn">Translate 🔍</button>
+        <button class="btn-ghost" id="addBtn">Add Slang ➕</button>
+      </div>
+
+      <div class="card result" id="result">— اكتب كلمة واضغط ترجمة —</div>
+
+      <div class="hr"></div>
+
+      <div class="card">
+        <strong>أشهر الكلمات (اضغط للتجربة):</strong>
+        <div class="grid" id="chips"></div>
+      </div>
+
+      <div class="footer">بيتحفظ كل إضافة محليًا في جهازك (localStorage) ✨</div>
+    </div>
+  </div>
+
+  <!-- Suggest list for browser datalist autocomplete -->
+  <datalist id="suggest"></datalist>
+
+  <!-- Modal: password then add form -->
+  <div class="modal-backdrop" id="modalPwd">
+    <div class="modal">
+      <h3>ادخل الباسورد</h3>
+      <input type="password" id="pwdInput" placeholder="the password " />
+      <div class="actions">
+        <button class="btn-green" id="pwdOk">موافق</button>
+        <button class="btn-ghost" id="pwdCancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalAdd">
+    <div class="modal">
+      <h3>إضافة كلمة/اختصار</h3>
+      <div class="row">
+        <input id="newKey" placeholder="الكلمة / الاختصار (مثال: RIZZ)" />
+      </div>
+      <div class="row" style="margin-top:8px">
+        <textarea id="newVal" placeholder="المعنى بالعربي/الإنجليزي"></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn-green" id="addOk">حفظ ✔</button>
+        <button class="btn-red" id="addReset">مسح</button>
+        <button class="btn-ghost" id="addCancel">إغلاق</button>
+      </div>
+      <div class="footer" id="addHint"></div>
+    </div>
+  </div>
+
+  <script>
+    const PASSWORD = "3612";
+
+    // --- Base Dictionary (case-insensitive keys stored uppercase) ---
+    const baseDict = {
+      // Abbreviations
+      "LOL":"Laughing Out Loud - بضحك بصوت عالي",
+      "LMAO":"Laughing My Ass Off - موتني ضحك",
+      "LMFAO":"ضحك هستيري جدًا",
+      "ROFL":"Rolling On the Floor Laughing - واقع على الأرض من الضحك",
+      "OMG":"Oh My God - يا إلهي",
+      "WTF":"What The F*** - إيه ده؟",
+      "IDC":"I Don’t Care - مش فارق معايا",
+      "IDK":"I Don’t Know - مش عارف",
+      "BRB":"Be Right Back - هرجع حالًا",
+       "HRU":"HOW ARE YOU -عامل اي ",
+      "TTYL":"Talk To You Later - هكلمك بعدين",
+      "TBH":"To Be Honest - بصراحة",
+      "IMO":"In My Opinion - في رأيي",
+      "IMHO":"In My Humble Opinion - برأيي المتواضع",
+      "FYI":"For Your Information - لمعلوماتك",
+      "FYP":"For You Page (TikTok) - صفحة الترشيحات",
+      "POV":"Point Of View - وجهة نظر",
+      "SMH":"Shaking My Head - بهز راسي من الاستنكار",
+      "STFU":"Shut The F*** Up - اسكت",
+      "NVM":"Never Mind - مش مهم",
+      "BFF":"Best Friends Forever - أعز أصحاب",
+      "LMK":"Let Me Know - عرفني",
+      "OMW":"On My Way - في الطريق",
+      "TFW":"That Feeling When - الإحساس ده لما…",
+      "IKR":"I Know, Right? - عارف صح؟",
+      "DM":"Direct Message - رسالة خاصة",
+      "PM":"Private Message - رسالة خاصة",
+      "IRL":"In Real Life - في الحقيقة",
+      "ICYMI":"In Case You Missed It - لو فاتك",
+      "FOMO":"Fear Of Missing Out - الخوف من فوات حاجة",
+      "JFYI":"Just For Your Information - بس عشان تعرف",
+      "RN":"Right Now - دلوقتي حالًا",
+      "ASAP":"As Soon As Possible - في أسرع وقت",
+      "ETA":"Estimated Time of Arrival - وقت الوصول المتوقع",
+      "RSVP":"من فضلك رد على الدعوة",
+      "TL;DR":"Too Long; Didn’t Read - طويل جدًا ما قريتش",
+      "GG":"Good Game - لعبة حلوة",
+      "OP":"Over Powered - جامد جدًا",
+      "AFK":"Away From Keyboard - بعيد عن الكيبورد",
+      "GTG":"Got To Go - لازم أمشي",
+      "G2G":"Got To Go - لازم أمشي",
+      "WYD":"What You Doing? - بتعمل إيه؟",
+      "WYA":"Where You At? - إنت فين؟",
+      "HBU":"How About You? - وانت؟",
+      "HMU":"Hit Me Up - كلمني",
+      "TYT":"Take Your Time - خد وقتك",
+      "TBA":"To Be Announced - هيتم الإعلان لاحقًا",
+      "TBC":"To Be Continued - يتبع",
+      "DIY":"Do It Yourself - اعملها بنفسك",
+      "FAQ":"Frequently Asked Questions - أسئلة شائعة",
+      "NSFW":"Not Safe For Work - غير مناسب للشغل",
+      "SFW":"Safe For Work - مناسب للشغل",
+      "NGL":"Not Gonna Lie - مش هكدب عليك",
+      "OOTD":"Outfit Of The Day - لبس اليوم",
+      "OOTW":"Outfit Of The Week - لبس الأسبوع",
+      "XOXO":"Hugs & Kisses - أحضان وبوس",
+      "ILY":"I Love You - بحبك",
+      "ILYSM":"I Love You So Much - بحبك جدًا",
+      "ILY2":"I Love You Too - وأنا كمان بحبك",
+      "GR8":"Great - عظيم",
+      "M8":"Mate - صاحب",
+      "CU":"See You - أشوفك",
+      "CYA":"See Ya - سلام",
+      "L8R":"Later - بعدين",
+      "L8":"Late - متأخر",
+      "IDGAF":"I Don’t Give A F*** - مش فارق معايا خالص",
+"SM":"So Much - كتير جدًا",
+      "2DAY":"Today - النهارده",
+      "2MORO":"Tomorrow - بكرة",
+      "YOLO":"You Only Live Once - تعيش مرة واحدة",
+      "SWAG":"ستايل/ثقة",
+      "GGWP":"Good Game, Well Played - لعبة حلوة، لعبت كويس",
+      "FTW":"For The Win - للفوز",
+      "HBD":"Happy Birthday - عيد ميلاد سعيد",
+      "NBD":"No Big Deal - مش مشكلة",
+      "FFS":"For F***’s Sake - بالله عليك/يا لهوي",
+      "AF":"As F*** - جدًا",
+      "BBL":"Be Back Later - هرجع بعدين",
+      "BC":"Because - عشان",
+      "HAK":"Hugs And Kisses - أحضان وبوس",
+      "ISO":"In Search Of - بدور على",
+      "SMTH":"Something - حاجة",
+      "SZN":"Season - موسم",
+      "DND":"Do Not Disturb - مشغول",
+      // Slang
+      "BRUH":"تعبير إحباط/اندهاش: يا نهار!",
+      "CAP":"كذبة / حاجة مش حقيقية",
+      "NO CAP":"بجد / من غير كدب",
+      "BET":"تمام / موافق",
+      "SLAY":"عاملها صح جدًا / مبدع",
+      "RIZZ":"كاريزما/قدرة على الإعجاب",
+      "DRIP":"ستايل جامد / لبس نار",
+      "LOWKEY":"بهدوء / من غير ما حد يعرف",
+      "HIGHKEY":"بوضوح / معلن جدًا",
+      "FLEX":"يتمنظر / يستعرض",
+      "L":"Loss - خسارة",
+      "W":"Win - فوز",
+      "GOAT":"Greatest Of All Time - الأعظم",
+      "SUS":"مريب",
+      "NPC":"شخصية جانبية/ملوش لازمة",
+      "VIBE CHECK":"تأكد من الأجواء/الطاقة",
+      "LIT":"جامد جدًا / مولع",
+      "YEET":"ارمي بسرعة / اعملها بحماس",
+      "FAM":"العيلة/الصحاب",
+      "SHOOK":"مصدوم",
+      "GHOSTING":"تجاهل واختفاء فجأة",
+      "MAIN CHARACTER":"الشخص اللي القصة حواليه",
+      "SALTY":"مضايق/مقهور",
+      "BRUV":"يا أخويا (UK)",
+      "BRODIE":"صاحبي قوي",
+      "DAWG":"يا صاحبي",
+      "HOMIE":"صاحب من الشلة",
+      "EXTRA":"مبالغ/أوفر",
+      "FIRE":"مولع/جامد جدًا",
+      "DEADASS":"بجد جدًا/والله",
+      "BOP":"أغنية لطيفة/جامدة",
+      "BUSSIN":"جامد جدًا خصوصًا الأكل",
+      "SHII":"تعبير عامي (زي shit)",
+      "PICK ME":"بنت مسهوة/بتحاول تجذب انتباه الولاد",
+      "YIKES":"إحراج/موقف وحش",
+      "MOOD":"إحساسي/الجو",
+      "SNATCHED":"منسق جدًا/ستايلي",
+      "WIG":"انبهار قوي",
+      "SAVAGE":"شرس/رد نار",
+      "PERIODT":"خلاص كده/نهاية الكلام",
+      "DRAG":"يفضح/ينتقد بقسوة",
+      "SHADE":"سخرية خفيفة",
+      "STAN":"معجب متعصب",
+      "CLAPBACK":"رد قوي/قصف جبهة",
+      "SKSKSK":"ضحك/إثارة (تيك توك)",
+      "VSCO":"ستايل تيك توك/انستا",
+      "CHEUGY":"موضة قديمة/مش كول",
+      "MID":"عادي جدًا",
+      "BASED":"صريح/مش فارق له آراء الناس",
+      "RATIO":"اتغلب في التفاعل",
+      "IYKYK":"لو عارف تبقى فاهم",
+      "SLAPS":"جامدة جدًا (أغنية)",
+      "NOOB":"مبتدئ",
+      "CHILL":"اهدى/استرخي",
+      "WACK":"زفت/وحش",
+      "GOATED":"أسطوري",
+      "DANK":"ميم رهيب/جامد",
+      "MEME":"نكتة إنترنت",
+      "TROLL":"مستفز على النت",
+      "CRINGE":"محرج/بايخ",
+      "BRUH MOMENT":"لحظة غباء/إحباط",
+      "VIBE":"أجواء/إحساس",
+      "BETCHA":"أراهنك/أكيد",
+      "FAX":"Facts - صح كلامك",
+      "ONG":"On God - والله",
+      "WYA":"Where You At? - فين؟",
+      "THO":"Though - مع ذلك/بس",
+      "PROLLY":"Probably - غالبًا",
+      "SIS":"أختي/صحبتي",
+      "BRO":"أخويا/صحبي",
+      "SQUAD":"الشلة/الفريق",
+      "GLOW UP":"تطور/تحسن كبير في الشكل",
+      "SNITCH":"واشي",
+      "THIRSTY":"عايز اهتمام زائد",
+      "INSTA":"إنستجرام",
+      "FLEXIN":"بيتمنظر",
+      "VIBIN":"عايش الجو",
+      "GHOST":"يختفي فجأة/يتجاهل",
+      "BIG YIKES":"محرج أوي",
+      "LOW EFFORT":"مجهود قليل/أي كلام",
+      "SKRRT":"صوت فرامل/هروب سريع",
+      "CLAP":"تصفيق/هزيمة",
+      "BOOM":"فرقعة/حاجة جامدة",
+      "HYPE":"حماس/ضجة",
+      "SIMP":"واحد بيذل نفسه لإعجاب حد",
+      "WOMP WOMP":"رد محبط/فشل",
+      "BOUNCE":"أمشي/أنسحب",
+      "FAMALAM":"شلة كبيرة/عيلة",
+      "REAL ONE":"صاحب جدع/حقيقي",
+      "AIN’T IT":"مش كده برضه؟",
+      "BAE":"الحبيب/الحبيبة",
+      "THICC":"مليان/curvy",
+      "WILDIN":"عامل فوضى/مفلت",
+      "FACTS":"حقائق/كلام صح",
+      "ONGOD":"والله العظيم",
+      "CHILLAX":"خليك هادي",
+      "CHILL VIBES":"أجواء رايقة",
+      "LIDDY":"مولع/جامد",
+      "BUSTED":"اتفضح/مكشوف",
+      "CLOUT":"شهرة/تأثير",
+      "CLOUT CHASER":"ساعي وراء الشهرة",
+      "GAS":"جامد/رهيب",
+      "SPIT":"يلقي/يقول (غالبًا راب)",
+      "BARS":"كلمات راب قوية",
+      "NO SHOT":"مستحيل",
+      "PUSHIN P":"عايش صح/تمام",
+      "BOOMERS":"جيل قديم/مش فاهم الجيل",
+      "KAREN":"ست بتتسلط وبتشتكي كتير",
+      "CHAD":"شاب جذاب/مسيطر",
+      "SIGMA":"مستقل جدًا/جامد",
+      "GIGA CHAD":"نسخة أقوى من Chad",
+      "POG":"تعبير انبهار (Gaming)",
+      "POGGERS":"إثارة قوية (Gaming)",
+      "TWITCHY":"متعلق بتويتش",
+      "HEATIN UP":"الأمور بتسخن",
+      "ON FLEEK":"متظبط جدًا",
+      "SASSY":"وقح/جريء بلطافة",
+      "TOP TIER":"أعلى مستوى",
+      "TRASH":"زبالة/سيئ",
+      "EDGY":"متمرد/مظلم",
+      "MAIN CHARA":"الشخصية الرئيسية",
+      "ALT":"ستايل بديل",
+      "EMO":"ستايل/مزاج عاطفي مظلم",
+      "SCENE":"Emo ملون",
+      "GLIZZY":"هوت دوج (سخرية)",
+      "OPP":"عدو",
+      "OPS":"أعداء",
+      "PULL UP":"تعالى/وصل",
+      "SLIDE":"عدّي/ادخل علينا",
+      "SPIN":"يلف/يهجم",
+      "STRAP":"سلاح",
+      "PIECE":"مسدس",
+      "SHORTY":"بنت قصيرة/كيوت",
+      "SHAWTY":"نفس Shorty (راب)",
+      "BOO":"حبيب/حبيبة",
+      "MANDEM":"الشلة (UK)",
+      "G":"جامد/Gangsta",
+      "OTF":"Only The Family - العصابة القريبة",
+      "GANG":"العصابة/الشلة",
+      "SQUAD GOALS":"طموح إن الشلة تبقى كده",
+      "GOALS":"طموحات/أهداف حلوة",
+      "BIG DRIP":"ستايل مبالغ فيه جامد",
+      "ICE":"مجوهرات/دهب",
+      "FROSTY":"متلج/مجوهرات كتير",
+      "COLD":"جامد/رايق",
+      "HEAT":"مولع/رهيب",
+      "PACK":"ضربة/كيس (سياق جيمينج/هيب هوب)",
+      "RATIO’D":"اتغلب في التفاعل"
+    };
+
+    // Load additions from localStorage and merge
+    const STORE_KEY = "genzTranslatorCustom";
+    const custom = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    const dict = { ...baseDict, ...custom };
+
+    // UI Elements
+    const termInput = document.getElementById('term');
+    const res = document.getElementById('result');
+    const translateBtn = document.getElementById('translateBtn');
+    const addBtn = document.getElementById('addBtn');
+    const chipsWrap = document.getElementById('chips');
+    const suggest = document.getElementById('suggest');
+
+    // Populate chips & datalist
+    function refreshChips(){
+      chipsWrap.innerHTML = '';
+      suggest.innerHTML = '';
+      const keys = Object.keys(dict).sort();
+      keys.slice(0, 120).forEach(k=>{ // show first 120 popular ones
+        const c = document.createElement('div');
+        c.className = 'chip';
+        c.textContent = k;
+        c.onclick = ()=>{ termInput.value = k; doTranslate(); };
+        chipsWrap.appendChild(c);
+      });
+      keys.forEach(k=>{
+        const o = document.createElement('option');
+        o.value = k;
+        suggest.appendChild(o);
+      });
+    }
+
+    function doTranslate(){
+      const key = termInput.value.trim().toUpperCase();
+      if(!key){ res.textContent = 'اكتب كلمة الأول ✍️'; return; }
+      const val = dict[key];
+      res.innerHTML = val ? `<strong>${key}</strong> → ${val}` : `❌ مش لاقي <strong>${key}</strong> — دوس Add Slang لو عايز تضيف المعنى.`;
+    }
+
+    translateBtn.addEventListener('click', doTranslate);
+    termInput.addEventListener('keydown', e=>{ if(e.key==='Enter') doTranslate(); });
+
+    // Add flow (password → form)
+    const modalPwd = document.getElementById('modalPwd');
+    const modalAdd = document.getElementById('modalAdd');
+    const pwdInput = document.getElementById('pwdInput');
+    const pwdOk = document.getElementById('pwdOk');
+    const pwdCancel = document.getElementById('pwdCancel');
+
+    addBtn.addEventListener('click', ()=>{ modalPwd.style.display='flex'; setTimeout(()=>pwdInput.focus(),50); });
+    pwdCancel.onclick = ()=>{ modalPwd.style.display='none'; pwdInput.value=''; };
+    pwdOk.onclick = ()=>{
+      if(pwdInput.value === PASSWORD){
+        modalPwd.style.display='none'; pwdInput.value='';
+        modalAdd.style.display='flex';
+        document.getElementById('newKey').focus();
+      } else {
+        alert('❌ باسورد غلط');
+      }
+    };
+
+    // Add form handlers
+    const addOk = document.getElementById('addOk');
+    const addReset = document.getElementById('addReset');
+    const addCancel = document.getElementById('addCancel');
+    const newKey = document.getElementById('newKey');
+    const newVal = document.getElementById('newVal');
+    const addHint = document.getElementById('addHint');
+
+    addOk.onclick = ()=>{
+      const k = (newKey.value||'').trim().toUpperCase();
+      const v = (newVal.value||'').trim();
+      if(!k || !v){ addHint.textContent = 'اكتب الكلمة والمعنى الأول 🙏'; return; }
+      dict[k] = v;
+      const updated = { ...custom, [k]: v };
+      localStorage.setItem(STORE_KEY, JSON.stringify(updated));
+      addHint.textContent = `✔ اتضافت ${k}، وجاهزة للاستخدام.`;
+      refreshChips();
+    };
+    addReset.onclick = ()=>{ newKey.value=''; newVal.value=''; addHint.textContent=''; };
+    addCancel.onclick = ()=>{ modalAdd.style.display='none'; addHint.textContent=''; };
+
+    // Init
+    refreshChips();
+  </script>
+</body>
+</html>
